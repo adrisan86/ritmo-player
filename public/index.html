@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121212" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pi Music" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Pi Music</title>
+    <link rel="manifest" href="/pi-music/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico?v=ritmo-20261203" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/icon.svg?v=ritmo-20261203" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=ritmo-20261203" />
+    <link rel="stylesheet" href="/styles.css?v=20261203-ritmo-icon" />
+  </head>
+  <body>
+    <dialog id="playlistEditSheet" class="track-action-sheet audio-trim-sheet" aria-labelledby="playlistEditTitle">
+      <header class="trim-header"><div><h2 id="playlistEditTitle">Editar canción</h2><p id="playlistEditSubtitle"></p></div><button id="playlistEditClose" class="sound-close" type="button" aria-label="Cerrar">×</button></header>
+      <form id="trackMetadataForm" class="playlist-edit-form" hidden>
+        <label>Título<input id="editSongTitle" type="text" maxlength="300" required></label>
+        <label>Artista<input id="editSongArtist" type="text" maxlength="300" required></label>
+        <label>Álbum<input id="editSongAlbum" type="text" maxlength="300" required></label>
+        <p class="trim-hint">Los cambios son compartidos entre dispositivos. El MP3 original no se modifica.</p>
+        <button class="pill-button sound-wide" type="submit">Guardar cambios</button>
+      </form>
+      <form id="playlistMembershipForm" class="playlist-edit-form" hidden>
+        <p id="playlistMembershipHint" class="trim-hint"></p>
+        <label>Playlist de origen<select id="playlistFrom"></select></label>
+        <label>Playlist de destino<select id="playlistTo"></select></label>
+        <div class="trim-actions"><button id="playlistAdd" type="button">Añadir a destino</button><button id="playlistMove" type="button">Mover a destino</button></div>
+        <button id="playlistRemove" class="pill-button secondary sound-wide" type="button">Quitar de origen</button>
+        <div class="trim-actions"><button id="playlistTrackUp" type="button">↑ Subir canción</button><button id="playlistTrackDown" type="button">↓ Bajar canción</button></div>
+        <label>Nueva playlist<input id="playlistNewForSong" type="text" maxlength="100" placeholder="Nombre"></label>
+        <button id="playlistCreateForSong" class="pill-button secondary sound-wide" type="button">Crear y añadir canción</button>
+      </form>
+      <form id="playlistManagerForm" class="playlist-edit-form" hidden>
+        <label>Playlist existente<select id="playlistManageSelect"></select></label>
+        <button id="playlistGo" class="pill-button secondary sound-wide" type="button">Abrir playlist</button>
+        <div class="trim-actions"><button id="playlistUp" type="button">↑ Subir playlist</button><button id="playlistDown" type="button">↓ Bajar playlist</button></div>
+        <button id="playlistResetOrder" class="pill-button secondary sound-wide" type="button">Restaurar orden automático</button>
+        <label>Nombre nuevo<input id="playlistNewName" type="text" maxlength="100" placeholder="Nombre de playlist"></label>
+        <div class="trim-actions"><button id="playlistCreate" type="button">Crear playlist</button><button id="playlistRename" type="button">Renombrar local</button></div>
+        <button id="playlistDelete" class="pill-button secondary sound-wide" type="button">Eliminar playlist local</button>
+        <p class="trim-hint">Las playlists importadas permiten modificar su contenido local. Renombrar y eliminar se reserva a las listas creadas aquí.</p>
+      </form>
+      <p id="playlistEditStatus" class="trim-hint" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog id="qualitySheet" class="track-action-sheet audio-trim-sheet" aria-labelledby="qualityTitle">
+      <header class="trim-header"><div><h2 id="qualityTitle">Calidad de la biblioteca</h2><p>Bitrate, integridad, volumen y silencios</p></div><button id="qualityClose" class="sound-close" type="button" aria-label="Cerrar">×</button></header>
+      <p id="qualityStatus" role="status" aria-live="polite"></p>
+      <div id="qualitySummary" class="management-status-grid"></div>
+      <label class="sound-preset">Filtrar canciones <select id="qualityFilter"><option value="issues">Todas las incidencias</option><option value="low">Menos de 128 kbps</option><option value="integrity">Integridad y metadatos</option><option value="acceptable">128–191 kbps</option><option value="good">192–255 kbps</option><option value="veryGood">256–319 kbps</option><option value="high">320 kbps o más</option><option value="lossless">Sin pérdida</option><option value="unknown">Calidad desconocida</option><option value="all">Todas las canciones</option></select></label>
+      <div class="trim-actions"><button id="qualityScan" type="button">Analizar 3 pendientes</button><button id="qualityAll" type="button">Analizar toda la biblioteca</button></div>
+      <div class="trim-actions"><button id="qualityPrev" type="button">Anterior</button><button id="qualityNext" type="button">Siguiente</button></div>
+      <p class="trim-hint">Se analizan de forma secuencial para no saturar el servidor. Los avisos de volumen y silencio necesitan revisión; no se elimina ni recorta ninguna canción.</p>
+      <div id="qualityResults"></div>
+    </dialog>
+    <dialog id="soundSheet" class="track-action-sheet audio-trim-sheet" aria-labelledby="soundTitle">
+      <header class="trim-header"><div><h2 id="soundTitle">Sonido y temporizador</h2><p>Personaliza tu reproducción</p></div><button id="soundClose" class="sound-close" type="button" aria-label="Cerrar">×</button></header>
+      <label class="sound-switch"><span><strong>Igualar volumen</strong><small>Objetivo de −16 LUFS para canciones analizadas</small></span><input id="soundNormalize" type="checkbox"></label>
+      <label class="ios-lock-setting"><strong>Pantalla bloqueada (iPhone)</strong><select id="iosLockMode"><option value="auto">Automático · identidad de la app en iPhone</option><option value="native">Modo básico · solo Pi Music</option><option value="rich">Mostrar título y carátula personalizados</option></select><small>En la app instalada, el modo automático deja que iOS muestre la identidad de Pi Music.</small></label>
+      <label class="sound-preset">Ecualizador <select id="soundPreset"><option>Plano</option><option>Graves</option><option>Vocal</option><option>Rock</option><option>Suave</option><option>Coche</option><option>Personalizado</option></select></label>
+      <div id="eqBands" class="eq-bands"></div>
+      <p class="trim-hint">Pulsa Guardar para escuchar los cambios en la canción actual. Puedes ajustar el ecualizador también sin conexión.</p>
+      <button id="soundSave" type="button" class="pill-button sound-wide">Guardar sonido</button>
+      <section class="sleep-settings"><h3>Temporizador de apagado</h3><p id="sleepStatus" role="status">Desactivado</p><select id="sleepDuration" aria-label="Duración del temporizador"><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">90 minutos</option><option value="120">2 horas</option><option value="end">Al finalizar la canción</option></select><div class="trim-actions"><button id="sleepSet" type="button">Activar</button><button id="sleepCancel" type="button">Cancelar</button></div><small>La suspensión de iOS puede retrasar la pausa.</small></section>
+    </dialog>
+    <dialog id="youtubeSheet" class="track-action-sheet audio-trim-sheet" aria-labelledby="youtubeTitle">
+      <header class="trim-header"><div><h2 id="youtubeTitle">Buscar en YouTube</h2><p>Importar audio a tu biblioteca</p></div><button id="youtubeClose" class="sound-close" type="button" aria-label="Cerrar">×</button></header>
+      <form id="youtubeForm" class="youtube-form"><input id="youtubeQuery" type="search" maxlength="150" placeholder="Canción, artista o enlace" required><button id="youtubeSearch" class="pill-button" type="submit">Buscar</button></form>
+      <form id="youtubeImportForm" class="youtube-import-form" hidden>
+        <strong>Importar a la biblioteca</strong>
+        <label>Título<input id="youtubeImportTitle" type="text" maxlength="100" required></label>
+        <label>Artista<input id="youtubeImportArtist" type="text" maxlength="100" required></label>
+        <label class="youtube-permission"><input id="youtubeAuthorized" type="checkbox" required> Tengo derecho a descargar e importar este audio.</label>
+        <div class="trim-actions"><button id="youtubeCancelImport" type="button">Cancelar</button><button id="youtubeConfirmImport" class="trim-save" type="submit">Descargar MP3</button></div>
+      </form>
+      <p id="youtubeStatus" class="trim-hint" role="status" aria-live="polite"></p>
+      <div id="youtubeResults"></div>
+    </dialog>
+    <dialog id="audioTrimSheet" class="track-action-sheet audio-trim-sheet" aria-labelledby="trimTitle">
+      <header class="trim-header"><div><h2 id="trimTitle">Recortar audio</h2><p id="trimSong"></p></div><button id="trimClose" type="button" aria-label="Cerrar editor">×</button></header>
+      <audio id="trimPreview" controls preload="metadata" playsinline aria-label="Pista original"></audio>
+      <p id="trimPosition" class="trim-hint"></p>
+      <div class="trim-controls">
+        <label>Inicio que se conserva (s)<input id="trimStart" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <input id="trimStartRange" type="range" min="0" step="0.1" aria-label="Punto de inicio">
+        <button id="trimMarkStart" type="button">Usar posición actual como inicio</button>
+        <label>Final que se conserva (s)<input id="trimEnd" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <input id="trimEndRange" type="range" min="0" step="0.1" aria-label="Punto final">
+        <button id="trimMarkEnd" type="button">Usar posición actual como final</button>
+      </div>
+      <p id="trimDuration" class="trim-duration"></p>
+      <div class="trim-actions"><button id="trimDetect" type="button">Detectar silencios</button><button id="trimPlay" type="button">Escuchar selección</button></div>
+      <p id="trimStatus" class="trim-hint" role="status" aria-live="polite"></p>
+      <div class="trim-actions"><button id="trimRestore" type="button">Restaurar original</button><button id="trimSave" type="button" class="trim-save">Guardar recorte</button></div>
+    </dialog>
+    <dialog id="trackActionSheet" class="track-action-sheet" aria-labelledby="trackActionTitle">
+      <header class="track-sheet-header"><img alt="" width="56" height="56" /><div><h2 id="trackActionTitle"></h2><p id="trackActionArtist"></p></div><button id="trackActionClose" type="button" aria-label="Cerrar opciones">×</button></header>
+      <div id="trackActionChoices"></div>
+    </dialog>
+    <p id="trackActionFeedback" class="track-action-feedback" role="status" aria-live="polite" hidden></p>
+    <dialog id="artworkSheet" class="version-sheet artwork-sheet" aria-labelledby="artworkTitle"><header><h2 id="artworkTitle">Elegir carátula</h2><button id="artworkClose" type="button" aria-label="Cerrar selector">×</button></header><p id="artworkTrack"></p><p role="status" aria-live="polite"></p><label class="artwork-scope"><input id="artworkAllVersions" type="checkbox"> Aplicar a todas las versiones de esta canción</label><div id="artworkChoices"></div><label class="artwork-upload">Subir una carátula desde tus fotos<input id="artworkFile" type="file" accept="image/*"></label></dialog>
+    <dialog id="versionSheet" class="version-sheet" aria-labelledby="versionTitle"><header><h2 id="versionTitle">Elegir versión</h2><button id="versionClose" type="button" aria-label="Cerrar selector">×</button></header><div id="versionChoices"></div><audio controls preload="none" aria-label="Escucha previa"></audio><p role="status"></p></dialog>
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/icon.svg?v=ritmo-20261203" alt="" width="42" height="42" />
+        <div>
+          <h1>Pi Music</h1>
+          <p id="librarySummary">Cargando biblioteca…</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="managementButton" class="icon-button management-launcher" type="button" aria-label="Abrir gestión" aria-controls="managementView" aria-expanded="false" title="Gestión">
+          <span aria-hidden="true">⚙</span><span id="managementStatusDot" class="management-status-dot is-loading"></span>
+        </button>
+        <button id="rescanButton" class="icon-button" aria-label="Actualizar biblioteca" title="Actualizar biblioteca">↻</button>
+      </div>
+    </header>
+
+    <main id="libraryMain">
+      <section class="filters" aria-label="Filtros de biblioteca">
+        <label class="search">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Buscar canción, artista o álbum" autocomplete="off" spellcheck="false" aria-label="Buscar por título, artista o álbum; admite errores de escritura" />
+        </label>
+        <button id="offlineOnlyButton" class="filter-button" type="button" aria-pressed="false">Offline</button>
+        <button id="shuffleAllButton" class="filter-button" type="button">Mezclar</button>
+      </section>
+
+
+
+      <div class="music-tools"><button id="soundOpen" class="pill-button secondary" type="button">≋ Sonido y apagado</button><button id="youtubeOpen" hidden class="pill-button secondary" type="button">▶ Buscar en YouTube</button><button id="qualityOpen" class="pill-button secondary" type="button">≋ Calidad de audio</button></div>
+      <section class="library-heading">
+        <div>
+          <span id="viewEyebrow" class="eyebrow">BIBLIOTECA LOCAL</span>
+          <h2 id="viewTitle">Playlists</h2>
+        </div>
+        <div class="library-heading-actions">
+          <button id="playlistManageOpen" class="pill-button secondary" type="button">Gestionar playlists</button>
+          <label class="sr-only" for="playlistSort">Orden de playlist</label>
+          <select id="playlistSort" class="playlist-sort" hidden>
+            <option value="spotify">Orden de Spotify</option>
+            <option value="alphabetical">Título</option>
+            <option value="artist">Artista</option>
+          </select>
+          <label class="sr-only" for="catalogSort">Ordenar biblioteca</label>
+          <select id="catalogSort" class="playlist-sort" aria-label="Ordenar biblioteca" hidden></select>
+          <button id="backButton" class="pill-button secondary" type="button" hidden>Volver</button>
+        </div>
+      </section>
+
+      <div id="collectionActions" class="collection-actions" hidden>
+        <button id="playCollection" class="pill-button" type="button">▶ Reproducir</button>
+        <button id="downloadCollection" class="pill-button" type="button">↓ Descargar todas</button>
+        <button id="removeCollection" class="pill-button secondary" type="button">Eliminar descargas</button>
+        <span id="collectionStatus" role="status" aria-live="polite"></span>
+      </div>
+      <section id="artistDiscography" class="artist-discography" hidden>
+        <header><h3>Discografía</h3><button id="artistAlbumAll" class="pill-button secondary" type="button">Ver todos</button></header>
+        <div id="artistAlbumList" class="artist-album-list"></div>
+        <h3>Canciones</h3>
+      </section>
+      <section id="playlistGrid" class="playlist-grid" aria-live="polite"></section>
+      <section id="trackList" class="track-list" aria-live="polite"></section>
+      <nav id="trackPager" class="track-pager" aria-label="Páginas de canciones" hidden><button type="button" data-page="previous">Anterior</button><span role="status"></span><button type="button" data-page="next">Siguiente</button></nav>
+      <p id="emptyState" class="empty-state" hidden>No hay canciones para este filtro.</p>
+      <nav class="library-tabs library-bottom-nav" aria-label="Navegación de biblioteca">
+        <button id="playlistsTab" class="is-active" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h8"/><path d="M16 16v5m-2.5-2.5h5"/></svg><span>Playlists</span></button>
+        <button id="songsTab" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg><span>Canciones</span></button>
+        <button id="artistsTab" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg><span>Artistas</span></button>
+        <button id="albumsTab" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Álbumes</span></button>
+        <button id="searchTab" type="button" aria-label="Buscar en toda la biblioteca" aria-controls="searchInput"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><span>Buscar</span></button>
+      </nav>
+    </main>
+
+    <section id="managementView" class="management-view" aria-labelledby="managementTitle" hidden>
+      <div class="management-shell">
+        <header class="management-header">
+          <button id="managementCloseButton" class="round-icon-button" type="button" aria-label="Volver al reproductor">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <div>
+            <span class="eyebrow">PI MUSIC</span>
+            <h2 id="managementTitle">Gestión</h2>
+            <p>Biblioteca local, audio y letras</p>
+          </div>
+          <button id="managementRefreshButton" class="round-icon-button" type="button" aria-label="Actualizar estado">↻</button>
+        </header>
+
+        <p id="managementNotice" class="management-notice" role="status" hidden></p>
+
+        <section class="management-section"><div class="management-section-heading"><div><h3>Auditoría de calidad</h3><p class="management-help">Bitrate de toda la biblioteca y comprobación de archivos.</p></div><button id="qualityAdminOpen" class="pill-button secondary" type="button">Abrir auditoría</button></div></section>
+        <div class="management-status-grid">
+          <article class="management-status-card">
+            <div class="management-card-heading"><span class="status-light" id="playerStatusLight"></span><span>Reproductor</span></div>
+            <strong id="managementPlayerValue">Cargando…</strong>
+            <small id="managementPlayerMeta">Biblioteca local</small>
+          </article>
+          <article class="management-status-card">
+            <div class="management-card-heading"><span class="status-light" id="spotifyStatusLight"></span><span>Spotify</span></div>
+            <strong id="managementSpotifyValue">Comprobando…</strong>
+            <small id="managementSpotifyMeta">Cuenta vinculada</small>
+          </article>
+          <article class="management-status-card">
+            <div class="management-card-heading"><span class="status-light" id="automationStatusLight"></span><span>Automatización</span></div>
+            <strong id="managementAutomationValue">Cada 15 min</strong>
+            <small id="managementAutomationMeta">Sincronización automática</small>
+          </article>
+          <article class="management-status-card">
+            <div class="management-card-heading"><span class="status-light" id="downloadsStatusLight"></span><span>Descargas</span></div>
+            <strong id="managementDownloadsValue">Cargando…</strong>
+            <small id="managementDownloadsMeta">Cola del motor</small>
+          </article>
+        </div>
+
+        <section class="management-section management-download-card" aria-labelledby="downloadsTitle">
+          <div class="management-section-heading">
+            <div>
+              <span class="eyebrow">ACTIVIDAD</span>
+              <h3 id="downloadsTitle">Descargas</h3>
+            </div>
+            <span id="managementDownloadPercent" class="management-percent">—</span>
+          </div>
+          <div class="management-progress" aria-hidden="true"><span id="managementDownloadProgress"></span></div>
+          <div id="managementDownloadStats" class="management-stat-row"></div>
+          <div class="management-actions">
+            <button id="managementSyncButton" class="pill-button" type="button">Actualizar Spotify y orden</button>
+            <button id="managementRecoverButton" class="pill-button secondary" type="button">Descargar pendientes</button>
+            <button id="managementRetryFailedButton" class="pill-button secondary" type="button">Reintentar fallidas</button>
+            <a id="managementSpotifyLogin" class="pill-button secondary" href="/api/management/spotify/login">Conectar Spotify</a>
+          </div>
+          <p class="management-help management-actions-help">Los cambios de canciones o de orden en Spotify se aplican solos cada 15 min. Usa “Actualizar Spotify y orden” para hacerlo ahora; “Descargar pendientes” solo recupera una cola interrumpida.</p>
+          <div id="managementActiveDownloads" class="management-active-list"></div>
+        </section>
+
+        <section class="management-section" aria-labelledby="failuresTitle">
+          <div class="management-section-heading">
+            <div>
+              <span class="eyebrow">DIAGNÓSTICO</span>
+              <h3 id="failuresTitle">Canciones fallidas</h3>
+            </div>
+            <span id="managementFailureCount" class="management-count">0</span>
+          </div>
+          <p class="management-help">Solo se muestra el título y un motivo corto. Puedes reintentar cada canción.</p>
+          <div id="managementFailureList" class="management-failure-list"></div>
+        </section>
+
+        <section class="management-section" aria-labelledby="playlistsManagementTitle">
+          <div class="management-section-heading">
+            <div>
+              <span class="eyebrow">SPOTIFY</span>
+              <h3 id="playlistsManagementTitle">Playlists vigiladas</h3>
+            </div>
+            <span id="managementPlaylistCount" class="management-count">0</span>
+          </div>
+          <p class="management-help">Las canciones nuevas de estas listas se incorporan automáticamente a Pi Music.</p>
+          <div id="managementPlaylistList" class="management-playlist-list"></div>
+        </section>
+
+        <section class="management-section" aria-labelledby="lyricsManagementTitle">
+          <div class="management-section-heading">
+            <div>
+              <span class="eyebrow">ARCHIVOS LOCALES</span>
+              <h3 id="lyricsManagementTitle">Letras y traducciones</h3>
+            </div>
+          </div>
+          <div class="management-lyrics-grid">
+            <div><span>Letras</span><strong id="managementLyricsValue">—</strong><small id="managementLyricsMeta"></small></div>
+            <div><span>Traducciones</span><strong id="managementTranslationsValue">—</strong><small id="managementTranslationsMeta"></small></div>
+          </div>
+        </section>
+
+        <details id="managementLogsDetails" class="management-section management-logs">
+          <summary>
+            <span><span class="eyebrow">REGISTRO</span><strong>Actividad y errores del sistema</strong></span>
+            <span aria-hidden="true">⌄</span>
+          </summary>
+          <div id="managementLogList" class="management-log-list"></div>
+        </details>
+      </div>
+    </section>
+
+    <section id="nowPlayingView" class="now-playing-view" role="dialog" aria-modal="true" aria-label="Ahora suena" hidden>
+      <div class="now-playing-backdrop" aria-hidden="true"></div>
+      <div id="nowPlayingScroller" class="now-playing-scroller">
+        <header class="now-playing-header">
+          <button id="nowPlayingCloseButton" class="round-icon-button" type="button" aria-label="Volver a la biblioteca">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 7 7 7-7" /></svg>
+          </button>
+          <div class="now-playing-context">
+            <span>REPRODUCIENDO DESDE</span>
+            <strong id="fullPlaylist">Tu biblioteca</strong>
+          </div>
+          <button id="queueToggleButton" class="round-icon-button" type="button" aria-expanded="false" aria-controls="queuePanel" aria-label="Ver cola">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" /></svg>
+          </button>
+        </header>
+
+        <div class="now-playing-main">
+          <div class="hero-cover-wrap">
+            <img id="fullCover" class="hero-cover" src="/icon.svg" alt="Carátula del álbum" />
+          </div>
+
+          <div class="track-hero-copy">
+            <h2 id="fullTitle">Elige una canción</h2>
+            <button id="fullArtist" class="artist-link" type="button">Tu biblioteca local</button>
+            <button id="fullAlbum" class="album-link" type="button">Álbum</button>
+          </div>
+
+          <div class="full-timeline">
+            <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posición de reproducción" />
+            <div><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+          </div>
+
+          <div class="full-transport" aria-label="Controles de reproducción">
+            <button id="shuffleButton" class="transport-secondary" type="button" aria-label="Activar reproducción aleatoria">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 6h3.5c5 0 6 12 11 12H21M21 16v5h-5M4 18h3.5c1.7 0 3-1.4 4.1-3.2M15.2 7.5C16.2 6.6 17.3 6 18.5 6H21" /></svg>
+            </button>
+            <button id="previousButton" type="button" aria-label="Canción anterior">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 6 9 12l10 6Z" /></svg>
+            </button>
+            <button id="fullPlayButton" class="full-play-button" type="button" aria-label="Reproducir">
+              <svg class="play-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" /></svg>
+              <svg class="pause-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+            </button>
+            <button id="nextButton" type="button" aria-label="Canción siguiente">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6l10 6-10 6Z" /></svg>
+            </button>
+            <button id="repeatButton" class="transport-secondary" type="button" aria-label="Repetir">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" /></svg>
+              <span class="repeat-one">1</span>
+            </button>
+          </div>
+
+
+          <section class="lyrics-card" aria-labelledby="lyricsTitle">
+            <div class="lyrics-heading">
+              <div class="lyrics-label">
+                <span class="eyebrow">EN DIRECTO</span>
+                <h3 id="lyricsTitle">Letra</h3>
+              </div>
+              <div id="lyricsFullscreenNowPlaying" class="lyrics-fullscreen-now-playing" aria-label="Canción actual">
+                <span class="lyrics-fullscreen-track-copy">
+                  <strong id="lyricsFullscreenTitle">Elige una canción</strong>
+                  <span id="lyricsFullscreenArtist">Tu biblioteca local</span>
+                </span>
+                <span class="lyrics-fullscreen-controls" aria-label="Controles de reproducción">
+                  <button id="lyricsFullscreenPreviousButton" class="lyrics-fullscreen-control" type="button" aria-label="Canción anterior">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6 8 12l10 6Z" /></svg>
+                  </button>
+                  <button id="lyricsFullscreenPlayButton" class="lyrics-fullscreen-play" type="button" aria-label="Reproducir">
+                    <svg class="play-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" /></svg>
+                    <svg class="pause-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+                  </button>
+                  <button id="lyricsFullscreenNextButton" class="lyrics-fullscreen-control" type="button" aria-label="Canción siguiente">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l10-6ZM18 5v14" /></svg>
+                  </button>
+                </span>
+              </div>
+              <div class="lyrics-heading-tools">
+                <span id="lyricsSource" class="lyrics-source"></span>
+                <div class="lyrics-actions" aria-label="Opciones de letra">
+                  <button id="lyricsFullscreenButton" class="lyrics-icon-button" type="button" aria-label="Poner letra en pantalla completa" aria-pressed="false">
+                    <svg class="fullscreen-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5" /></svg>
+                    <svg class="fullscreen-exit-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" /></svg>
+                  </button>
+                  <button id="lyricsMenuButton" class="lyrics-icon-button" type="button" aria-label="Más opciones de letra" aria-haspopup="menu" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="lyricsContent" class="lyrics-content" aria-live="polite">
+              <p class="lyrics-status">Selecciona una canción para ver la letra.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div id="lyricsMenu" class="lyrics-menu" role="menu" hidden>
+        <div class="lyrics-menu-background">
+          <span>Fondo</span>
+          <div class="lyrics-background-swatches" role="group" aria-label="Fondo de la letra">
+            <button class="lyrics-background-swatch album" type="button" data-lyrics-background="album" aria-label="Fondo adaptado al álbum" aria-pressed="true">A</button>
+            <button class="lyrics-background-swatch green" type="button" data-lyrics-background="green" aria-label="Fondo verde" aria-pressed="false"></button>
+            <button class="lyrics-background-swatch dark" type="button" data-lyrics-background="dark" aria-label="Fondo oscuro" aria-pressed="false"></button>
+          </div>
+        </div>
+        <button id="lyricsMenuTranslationButton" class="lyrics-menu-item" type="button" role="menuitem">
+          <span aria-hidden="true">文</span><span>Traducción: preparar bilingüe</span>
+        </button>
+        <button id="lyricsMenuEditButton" class="lyrics-menu-item" type="button" role="menuitem">
+          <span aria-hidden="true">✎</span><span>Editar y sincronizar</span>
+        </button>
+        <button id="lyricsMenuVersionsButton" class="lyrics-menu-item" type="button" role="menuitem" hidden>
+          <span aria-hidden="true">≋</span><span>Elegir otra versión</span>
+        </button>
+        <button id="lyricsMenuMetadataButton" class="lyrics-menu-item" type="button" role="menuitem"><span aria-hidden="true">✎</span><span>Editar título y artista</span></button>
+        <button id="lyricsMenuPlaylistButton" class="lyrics-menu-item" type="button" role="menuitem"><span aria-hidden="true">＋</span><span>Gestionar playlists de canción</span></button>
+        <button id="lyricsMenuArtworkButton" class="lyrics-menu-item" type="button" role="menuitem"><span aria-hidden="true">▧</span><span>Elegir carátula</span></button>
+        <button id="soundMenuOpen" class="lyrics-menu-item" type="button" role="menuitem"><span aria-hidden="true">≋</span><span>Sonido y temporizador</span></button>
+        <details id="crossfadeSettings" class="crossfade-settings">
+          <summary id="crossfadeSummary">Crossfade · Desactivado</summary>
+          <label for="crossfadeSeconds">Duración de la transición (0–12 s)</label>
+          <input id="crossfadeSeconds" type="range" min="0" max="12" step="1" value="0" />
+          <small id="crossfadeStatus">Experimental · se aplica al iniciar una canción.</small>
+        </details>
+        <button id="lyricsMenuFollowButton" class="lyrics-menu-item" type="button" role="menuitem">
+          <span aria-hidden="true">◎</span><span>Centrar frase actual</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="lyricsEditorBackdrop" class="lyrics-editor-backdrop" role="presentation" hidden>
+      <section class="lyrics-editor" role="dialog" aria-modal="true" aria-labelledby="lyricsEditorTitle">
+        <header class="lyrics-editor-header">
+          <div>
+            <span class="eyebrow">LETRAS</span>
+            <h2 id="lyricsEditorTitle">Editar y sincronizar</h2>
+            <p id="lyricsEditorTrack"></p>
+          </div>
+          <button id="lyricsEditorCloseButton" class="round-icon-button" type="button" aria-label="Cerrar editor">×</button>
+        </header>
+
+        <p id="lyricsEditorHelp" class="lyrics-editor-help">Corrige el texto o sincroniza cada frase mientras escuchas la canción.</p>
+        <div class="lyrics-editor-tabs" role="tablist" aria-label="Modo de edición">
+          <button id="lyricsOffsetTab" type="button" role="tab" aria-selected="false" aria-controls="lyricsOffsetPanel">Ajuste global</button>
+          <button id="lyricsTextTab" type="button" role="tab" aria-selected="false" aria-controls="lyricsTextPanel">Editar texto</button>
+          <button id="lyricsSyncTab" class="is-active" type="button" role="tab" aria-selected="true" aria-controls="lyricsSyncPanel">Sincronizar</button>
+        </div>
+
+        <section id="lyricsOffsetPanel" class="lyrics-editor-panel lyrics-offset-panel" role="tabpanel" aria-labelledby="lyricsOffsetTab" hidden>
+          <div class="lyrics-offset-heading"><span>Desplazamiento de toda la letra</span><strong id="lyricsOffsetValue">0,0 s</strong></div>
+          <div class="lyrics-offset-steps">
+            <button type="button" data-offset-step="-5">−5 s</button><button type="button" data-offset-step="-1">−1 s</button><button type="button" data-offset-step="-0.1">−0,1 s</button>
+            <button type="button" data-offset-step="0.1">+0,1 s</button><button type="button" data-offset-step="1">+1 s</button><button type="button" data-offset-step="5">+5 s</button>
+          </div>
+          <div class="lyrics-offset-exact"><label for="lyricsOffsetInput">Ajuste exacto (s)</label><input id="lyricsOffsetInput" type="number" min="-120" max="120" step="0.01" inputmode="decimal" value="0"><button id="lyricsOffsetApply" type="button">Aplicar</button><button id="lyricsOffsetReset" type="button">Volver a 0</button></div>
+          <p class="lyrics-editor-help">Si la letra aparece antes de cantar, pulsa +. Si aparece tarde, pulsa −.</p>
+          <div class="guided-sync-phrases"><p id="lyricsOffsetCurrent" class="guided-phrase current"></p><p id="lyricsOffsetNext" class="guided-phrase next"></p></div>
+          <div class="lyrics-offset-preview"><button id="lyricsOffsetPlay" type="button">▶ Reproducir</button><strong id="lyricsOffsetClock">0:00.00</strong></div>
+          <input id="lyricsOffsetSeek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Posición de reproducción">
+        </section>
+        <section id="lyricsTextPanel" class="lyrics-editor-panel" role="tabpanel" aria-labelledby="lyricsTextTab" hidden>
+          <label class="lyrics-editor-field" for="lyricsEditorText">
+            <span>Una frase por línea</span>
+            <textarea id="lyricsEditorText" spellcheck="true" placeholder="Escribe o pega aquí la letra…"></textarea>
+          </label>
+        </section>
+
+        <section id="lyricsSyncPanel" class="lyrics-editor-panel guided-sync" role="tabpanel" aria-labelledby="lyricsSyncTab">
+          <div class="guided-sync-heading">
+            <span id="lyricsSyncProgress">Frase 1 de 1</span>
+            <strong id="lyricsSyncClock">0:00.00</strong>
+          </div>
+          <div class="guided-sync-progress" aria-hidden="true"><span id="lyricsSyncProgressFill"></span></div>
+
+          <div class="guided-sync-phrases" aria-live="polite">
+            <p id="lyricsSyncPrevious" class="guided-phrase previous"></p>
+            <p id="lyricsSyncCurrent" class="guided-phrase current">Selecciona una canción con letra.</p>
+            <p id="lyricsSyncNext" class="guided-phrase next"></p>
+          </div>
+
+          <button id="lyricsMarkButton" class="guided-sync-tap" type="button">
+            <strong>Marcar esta frase</strong>
+            <span>Toca justo cuando empiece</span>
+          </button>
+
+          <div class="lyrics-sync-toolbar" aria-label="Controles de sincronización">
+            <button id="lyricsEditorPlayButton" type="button">▶ Reproducir</button>
+            <button id="lyricsUndoButton" type="button">↶ Deshacer</button>
+            <button id="lyricsShiftBackButton" type="button">−0,5 s</button>
+            <button id="lyricsShiftForwardButton" type="button">+0,5 s</button>
+            <button id="lyricsResetSyncButton" type="button">Reiniciar</button>
+          </div>
+        </section>
+        <p id="lyricsEditorStatus" class="lyrics-editor-status" aria-live="polite"></p>
+
+        <footer class="lyrics-editor-footer">
+          <button id="lyricsAutomaticButton" class="secondary" type="button">Restaurar automática</button>
+          <button id="lyricsEditorCancelButton" class="secondary" type="button">Cancelar</button>
+          <button id="lyricsEditorSaveButton" class="primary" type="button">Guardar letra</button>
+        </footer>
+      </section>
+    </div>
+
+    <p id="playbackNotice" class="playback-notice" role="status" hidden></p>
+    <aside id="player" class="mini-player" aria-label="Minirreproductor" hidden>
+      <span id="miniProgress" class="mini-progress" aria-hidden="true"></span>
+      <button id="miniPlayerOpenButton" class="mini-track" type="button" aria-label="Abrir Ahora suena">
+        <img id="playerCover" src="/icon.svg" alt="" />
+        <span class="now-playing-copy">
+          <strong id="playerTitle">Elige una canción</strong>
+          <span id="playerArtist">Tu biblioteca local</span>
+        </span>
+      </button>
+      <button id="playButton" class="mini-control mini-play-button" type="button" aria-label="Reproducir">
+        <svg class="play-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" /></svg>
+        <svg class="pause-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+      </button>
+      <button id="miniNextButton" class="mini-control" type="button" aria-label="Canción siguiente">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6l10 6-10 6Z" /></svg>
+      </button>
+      <audio id="audio" preload="metadata" playsinline></audio>
+    </aside>
+
+    <div id="queueBackdrop" class="queue-backdrop" hidden></div>
+    <aside id="queuePanel" class="queue-panel" aria-label="Cola de reproducción" hidden>
+      <div class="queue-panel-header">
+        <div>
+          <span class="eyebrow">REPRODUCCIÓN</span>
+          <h2>Tu cola</h2><p id="queueSummary"></p>
+        </div>
+        <button id="queueCloseButton" class="icon-button" type="button" aria-label="Cerrar cola">×</button>
+      </div>
+      <div class="queue-panel-actions">
+        <button id="clearQueueButton" class="pill-button secondary" type="button">Vaciar siguientes</button>
+      </div>
+      <div id="queueList" class="queue-list"></div>
+    </aside>
+
+    <script type="module" src="/app.js?v=20261201-live-eq-offline"></script>
+    <script type="module" src="/management-loader.js?v=20261201-smart-search"></script>
+  </body>
+</html>

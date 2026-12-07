@@ -1,0 +1,31 @@
+{
+  "name": "Pi Music",
+  "short_name": "Pi Music",
+  "description": "Reproductor de la biblioteca musical local de la Raspberry Pi",
+  "start_url": "/pi-music/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "icons": [
+    {
+      "src": "/pi-music-ritmo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pi-music-ritmo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg?v=ritmo-20261203",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "id": "/pi-music",
+  "scope": "/pi-music/"
+}

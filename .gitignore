@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+/data/
+/music/*
+!/music/.gitkeep
+*.log
+*.sqlite*
+cookies*.txt
+*.mp3
+*.flac
+*.m4a
+*.wav
+*.ogg
+*.opus
