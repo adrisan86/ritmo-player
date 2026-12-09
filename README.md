@@ -1,4 +1,4 @@
-# Ritmo · Pi Music
+# Ritmo | Self-Hosted Music Player
 
 Reproductor web para tu propia música, pensado para Raspberry Pi, Linux y
 navegadores de móvil y ordenador. Esta edición se instala vacía e independiente
