@@ -1,12 +1,12 @@
-const CACHE = 'pi-music-shell-v75-ritmo-icon';
+const CACHE = 'pi-music-shell-v76-offline';
 const LIBRARY_CACHE = 'pi-music-library-v1';
 const MEDIA_CACHE = 'pi-music-media-v2';
 const SHELL = [
   '/',
   '/?app=pi-music',
   '/pi-music/',
-  '/styles.css?v=20261203-ritmo-icon',
-  '/app.js?v=20261201-live-eq-offline',
+  '/styles.css?v=76',
+  '/app.js?v=76',
   '/pwa-media.js?v=7',
   '/audio-trim.js?v=1',
   '/sound-controls.js?v=5',
@@ -15,8 +15,8 @@ const SHELL = [
   '/smart-search.js?v=1',
   '/song-versions.js?v=5',
   '/playlist-model.js?v=4',
-  '/playlist-editor.js?v=2',
-  '/management-loader.js?v=20261201-smart-search',
+  '/playlist-editor.js?v=3',
+  '/management-loader.js?v=76',
   '/icon.svg',
   '/icon.svg?v=ritmo-20261203',
   '/favicon.ico?v=ritmo-20261203',

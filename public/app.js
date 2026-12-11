@@ -1,15 +1,15 @@
 import {compileSearch,searchRecord,rankedSearch} from './smart-search.js?v=1';
-import { configureAudioSession, registerMediaActions, syncMediaState, nextQueueIndex, boundedSeek, normalizeCrossfade, planCrossfade, crossfadeStartOffset, useNativeLockScreen, updateLockScreenMetadata, boundedMediaPlay } from './pwa-media.js?v=6';
+import { configureAudioSession, registerMediaActions, syncMediaState, nextQueueIndex, boundedSeek, normalizeCrossfade, planCrossfade, crossfadeStartOffset, useNativeLockScreen, updateLockScreenMetadata, boundedMediaPlay } from './pwa-media.js?v=7';
 
 import { buildCatalog, artistNames, artistKey, albumKey, catalogMatches, searchKey, sortGroups, sortCatalogTracks, resolveCatalogGroup } from './catalog.js?v=2';
 
 import { songKey, preferredVersion, versionKind, versionQuality, countUniqueSongs, groupUniqueTracks } from './song-versions.js?v=5';
 import { openAudioTrim, originalTime, playbackTime } from './audio-trim.js?v=1';
-import { validSound, soundEnabled, soundUrl, createSoundReadiness, createSleepTimer, initSoundPanel, initYoutubePanel } from './sound-controls.js?v=4';
+import { validSound, soundEnabled, soundUrl, createSoundReadiness, createSleepTimer, initSoundPanel, initYoutubePanel } from './sound-controls.js?v=5';
 import { initQualityPanel } from './audio-quality.js?v=3';
 
 import { projectPlaylists, orderedPlaylistNames } from './playlist-model.js?v=4';
-import { initPlaylistEditor } from './playlist-editor.js?v=2';
+import { initPlaylistEditor } from './playlist-editor.js?v=3';
 
 // Keep legacy home-screen installs on the dedicated launch path without reloading.
 // Do not move an offline client before the new route can be served.
@@ -1559,11 +1559,26 @@ function updateCurrentRows() {
   elements.trackList.querySelectorAll('.track-row').forEach(row => row.classList.toggle('is-current', row.dataset.id === state.current?.id || Boolean(key && row.dataset.songIdentity===key)));
 }
 
+function emptyLibraryMessage() {
+  if (state.offlineOnly && !state.offlineIds.size) {
+    return navigator.onLine
+      ? 'Aún no hay descargas. Desactiva Offline y elige «Guardar offline» en el menú de una canción.'
+      : 'Sin conexión y sin descargas. Cuando recuperes la red, guarda canciones para escucharlas aquí.';
+  }
+  if (!state.tracks.length) {
+    return 'Tu biblioteca está vacía. Copia tus archivos de audio en la carpeta music del servidor y pulsa ↻ para actualizar.';
+  }
+  if (elements.search.value.trim()) return 'No hay resultados. Prueba otro título, artista o álbum.';
+  if (state.offlineOnly) return 'No hay descargas en esta selección.';
+  return 'No hay canciones en esta selección.';
+}
+
 function renderCurrentView() {
   renderArtistAlbums();
   if (state.view === 'playlists') renderPlaylists();
   else if (directoryViews.includes(state.view)) renderCatalogDirectory();
   else renderTracks();
+  if (!elements.emptyState.hidden) elements.emptyState.textContent = emptyLibraryMessage();
   document.querySelector('#playlistManageOpen').hidden=!['playlists','playlist'].includes(state.view);
   document.querySelector('#collectionActions').hidden = state.view === 'playlists' || directoryViews.includes(state.view);
   document.querySelector('#shuffleAllButton').hidden = directoryViews.includes(state.view);

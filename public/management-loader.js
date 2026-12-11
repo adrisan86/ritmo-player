@@ -12,7 +12,8 @@ async function updateBadge() {
     const response = await fetch('/api/management/status', { cache: 'no-store', signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error('Estado no disponible');
     const status = await response.json();
-    badge.className = `management-status-dot ${!status.backend?.online || !status.spotify?.connected ? 'is-error' : status.spotify?.warning || Number(status.downloads?.statuses?.error || 0) ? 'is-warning' : 'is-ok'}`;
+    // The standalone player does not require the optional Spotify backend.
+    badge.className = 'management-status-dot ' + (status.player?.online ? 'is-ok' : 'is-error');
   } catch { badge.className = 'management-status-dot is-error'; }
   finally { badgeBusy = false; }
 }

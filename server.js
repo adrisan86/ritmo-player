@@ -755,7 +755,7 @@ app.get('/pi-music/', (_request, response) => {
   response.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.use(['/', '/pi-music'], express.static(path.join(__dirname, 'public'), {
+const staticUI = express.static(path.join(__dirname, 'public'), {
   maxAge: '1h',
   etag: true,
   setHeaders(response, filePath) {
@@ -763,7 +763,10 @@ app.use(['/', '/pi-music'], express.static(path.join(__dirname, 'public'), {
       response.set('Cache-Control', 'no-cache');
     }
   },
-}));
+});
+// Mount separately so Express also serves root-relative assets and /sw.js.
+app.use('/pi-music', staticUI);
+app.use(staticUI);
 
 app.use((error, request, response, _next) => {
   console.error(error);
