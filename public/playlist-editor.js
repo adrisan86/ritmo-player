@@ -1,4 +1,4 @@
-import {trackIdentity} from './playlist-model.js?v=2';
+import {trackIdentity} from './playlist-model.js?v=4';
 export function initPlaylistEditor({getPlaylists,getView,refresh,notify,openPlaylist}){
  const $=id=>document.getElementById(id),sheet=$('playlistEditSheet'),status=$('playlistEditStatus'),meta=$('trackMetadataForm'),membership=$('playlistMembershipForm'),manager=$('playlistManagerForm');
  let track=null,busy=false,deletePending='';

@@ -1,3 +1,4 @@
+import { checkOfflineShell } from '../test-support/shell.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -31,7 +32,9 @@ test('starts with an isolated user library, serves UI and streams audio ranges',
     }
     assert.ok(health?.ok, log);
     const ui=await fetch(base+'/pi-music/');
-    assert.ok((await ui.text()).includes("<title>Pi Music</title>"));
+    const html = await ui.text();
+    assert.ok(html.includes("<title>Pi Music</title>"));
+    await checkOfflineShell(base, html);
     const manifest=await fetch(base+"/pi-music/manifest.webmanifest");
     assert.ok(manifest.ok);
     assert.equal((await manifest.json()).start_url,"/pi-music/");

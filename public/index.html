@@ -12,7 +12,7 @@
     <link rel="icon" href="/favicon.ico?v=ritmo-20261203" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/icon.svg?v=ritmo-20261203" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=ritmo-20261203" />
-    <link rel="stylesheet" href="/styles.css?v=20261203-ritmo-icon" />
+    <link rel="stylesheet" href="/styles.css?v=76" />
   </head>
   <body>
     <dialog id="playlistEditSheet" class="track-action-sheet audio-trim-sheet" aria-labelledby="playlistEditTitle">
@@ -165,7 +165,7 @@
       <section id="playlistGrid" class="playlist-grid" aria-live="polite"></section>
       <section id="trackList" class="track-list" aria-live="polite"></section>
       <nav id="trackPager" class="track-pager" aria-label="Páginas de canciones" hidden><button type="button" data-page="previous">Anterior</button><span role="status"></span><button type="button" data-page="next">Siguiente</button></nav>
-      <p id="emptyState" class="empty-state" hidden>No hay canciones para este filtro.</p>
+      <p id="emptyState" class="empty-state" role="status" hidden></p>
       <nav class="library-tabs library-bottom-nav" aria-label="Navegación de biblioteca">
         <button id="playlistsTab" class="is-active" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h8"/><path d="M16 16v5m-2.5-2.5h5"/></svg><span>Playlists</span></button>
         <button id="songsTab" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg><span>Canciones</span></button>
@@ -520,7 +520,7 @@
       <div id="queueList" class="queue-list"></div>
     </aside>
 
-    <script type="module" src="/app.js?v=20261201-live-eq-offline"></script>
-    <script type="module" src="/management-loader.js?v=20261201-smart-search"></script>
+    <script type="module" src="/app.js?v=76"></script>
+    <script type="module" src="/management-loader.js?v=76"></script>
   </body>
 </html>

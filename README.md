@@ -47,3 +47,13 @@ el arranque y la reproducción con audio sintético temporal.
   y contar con los derechos correspondientes.
 - Esta publicación no aporta una licencia general de redistribución del código.
   Las dependencias conservan sus licencias respectivas.
+
+## Probar la reproducción sin conexión
+
+1. Abre la web en `localhost` o HTTPS y añade una canción a la carpeta de música.
+2. Pulsa **Actualizar biblioteca**. En **Canciones**, abre el menú **⋯** de la pista y elige **Guardar offline**.
+3. Activa **Offline** y comprueba que la canción sigue visible. Desconecta la red, recarga la web y reproduce la pista. Avanza en la canción para comprobar que la búsqueda funciona sin servidor.
+
+El navegador guarda las descargas en ese dispositivo y puede eliminarlas si necesita espacio. Conservar los archivos originales en el servidor permite volver a descargarlos.
+
+`npm test` comprueba las rutas de los recursos de la web, las versiones que instala el service worker y las solicitudes de audio por rangos. La prueba manual anterior también verifica la caché real del navegador.
